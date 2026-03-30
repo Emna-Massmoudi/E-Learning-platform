@@ -14,23 +14,39 @@ import com.elearning.elearning_api.repository.InscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class InscriptionService {
 
     private final InscriptionRepository inscriptionRepository;
-    private final EtudiantRepository etudiantRepository;
-    private final CoursRepository coursRepository;
+    private final EtudiantRepository    etudiantRepository;
+    private final CoursRepository       coursRepository;
 
     public InscriptionResponse inscrire(InscriptionRequest request) {
-        if (inscriptionRepository.existsByEtudiantIdAndCoursId(
-                request.getEtudiantId(), request.getCoursId()))
-            throw new AlreadyExistsException("Etudiant already inscribed in this cours");
 
+        // Chercher une inscription existante (peu importe le statut)
+        Optional<Inscription> existing = inscriptionRepository
+                .findByEtudiantIdAndCoursId(request.getEtudiantId(), request.getCoursId());
+
+        if (existing.isPresent()) {
+            Inscription insc = existing.get();
+
+            // Si annulée ou refusée → réactiver en EN_ATTENTE
+            if (insc.getStatut() == StatutInscription.ANNULE
+             || insc.getStatut() == StatutInscription.REFUSE) {
+                insc.setStatut(StatutInscription.EN_ATTENTE);
+                return toResponse(inscriptionRepository.save(insc));
+            }
+
+            // Sinon déjà active → refuser
+            throw new AlreadyExistsException("Etudiant already inscribed in this cours");
+        }
+
+        // Pas d'inscription existante → créer
         Etudiant etudiant = etudiantRepository.findById(request.getEtudiantId())
                 .orElseThrow(() -> new ResourceNotFoundException("Etudiant not found: " + request.getEtudiantId()));
-
         Cours cours = coursRepository.findById(request.getCoursId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cours not found: " + request.getCoursId()));
 
@@ -38,7 +54,6 @@ public class InscriptionService {
         inscription.setEtudiant(etudiant);
         inscription.setCours(cours);
         inscription.setStatut(StatutInscription.EN_ATTENTE);
-
         return toResponse(inscriptionRepository.save(inscription));
     }
 
@@ -60,7 +75,7 @@ public class InscriptionService {
     }
 
     public void annuler(Long id) {
-        updateStatut(id, StatutInscription.ANNULE); 
+        updateStatut(id, StatutInscription.ANNULE);
     }
 
     private InscriptionResponse toResponse(Inscription inscription) {
@@ -68,7 +83,7 @@ public class InscriptionService {
         response.setId(inscription.getId());
         response.setDateInscription(inscription.getDateInscription());
         response.setStatut(inscription.getStatut());
-        response.setEtudiantId(inscription.getEtudiant().getId()); 
+        response.setEtudiantId(inscription.getEtudiant().getId());
         response.setEtudiantNom(inscription.getEtudiant().getNom());
         response.setCoursId(inscription.getCours().getId());
         response.setCoursTitre(inscription.getCours().getTitre());
