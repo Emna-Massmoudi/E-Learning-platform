@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.util.List;
 
 @RestController
@@ -17,29 +16,10 @@ public class FormateurController {
 
     private final FormateurService formateurService;
 
-    @PutMapping(value = "/{id}/candidature", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public FormateurResponse completerCandidature(
-            @PathVariable Long id,
-            @RequestParam String specialite,
-            @RequestParam String bio,
-            @RequestParam String portfolio,
-            @RequestParam String motivation,
-            @RequestParam(required = false) MultipartFile cv,
-            @RequestParam(required = false) MultipartFile diplome,
-            @RequestParam(required = false) MultipartFile certificat,
-            @RequestParam(required = false) MultipartFile attestation
-    ) {
-        return formateurService.completerCandidature(
-                id,
-                specialite,
-                bio,
-                portfolio,
-                motivation,
-                cv,
-                diplome,
-                certificat,
-                attestation
-        );
+    // ← AJOUTÉ
+    @GetMapping
+    public List<FormateurResponse> getAllFormateurs() {
+        return formateurService.getAllFormateurs();
     }
 
     @GetMapping("/en-attente")
@@ -58,10 +38,20 @@ public class FormateurController {
     }
 
     @PatchMapping("/{id}/refuser")
-    public FormateurResponse refuserFormateur(
-            @PathVariable Long id,
-            @RequestBody RefusFormateurRequest request
-    ) {
+    public FormateurResponse refuserFormateur(@PathVariable Long id,
+            @RequestBody RefusFormateurRequest request) {
         return formateurService.refuserFormateur(id, request);
+    }
+
+    @PutMapping(value = "/{id}/candidature", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public FormateurResponse completerCandidature(@PathVariable Long id,
+            @RequestParam String specialite, @RequestParam String bio,
+            @RequestParam String portfolio, @RequestParam String motivation,
+            @RequestParam(required = false) MultipartFile cv,
+            @RequestParam(required = false) MultipartFile diplome,
+            @RequestParam(required = false) MultipartFile certificat,
+            @RequestParam(required = false) MultipartFile attestation) {
+        return formateurService.completerCandidature(id, specialite, bio, portfolio,
+                motivation, cv, diplome, certificat, attestation);
     }
 }

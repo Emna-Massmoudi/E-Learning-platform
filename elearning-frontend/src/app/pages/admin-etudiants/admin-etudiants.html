@@ -15,7 +15,7 @@
       </div>
       <div>
         <h1>Gestion des étudiants</h1>
-        <p class="topbar-sub">Consultez tous les étudiants inscrits sur la plateforme</p>
+        <p class="topbar-sub">Consultez et gérez tous les étudiants inscrits</p>
       </div>
     </div>
   </div>
@@ -52,66 +52,33 @@
         <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
         <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      <input
-        type="text"
-        class="search-input"
-        [(ngModel)]="searchQuery"
-        placeholder="Rechercher un étudiant par nom ou email…"
-      />
+      <input type="text" class="search-input" [(ngModel)]="searchQuery"
+        placeholder="Rechercher un étudiant par nom ou email…"/>
       <button *ngIf="searchQuery" class="search-clear" (click)="searchQuery = ''">✕</button>
-    </div>
-    <div class="search-count" *ngIf="searchQuery">
-      <strong>{{ filteredEtudiants().length }}</strong> résultat(s) pour "{{ searchQuery }}"
     </div>
   </div>
 
   <!-- LOADING -->
-  <div *ngIf="loading" class="state-box">
-    <div class="spinner"></div>
-    <span>Chargement des étudiants…</span>
-  </div>
-
-  <!-- ERREUR -->
-  <div *ngIf="!loading && errorMessage" class="state-box error-box">
-    <span>⚠️ {{ errorMessage }}</span>
-  </div>
-
-  <!-- EMPTY -->
+  <div *ngIf="loading" class="state-box"><div class="spinner"></div><span>Chargement…</span></div>
+  <div *ngIf="!loading && errorMessage" class="state-box error-box"><span>⚠️ {{ errorMessage }}</span></div>
   <div *ngIf="!loading && !errorMessage && etudiants.length === 0" class="empty-state">
-    <div class="empty-emoji">📭</div>
-    <h3>Aucun étudiant inscrit</h3>
-    <p>Les étudiants apparaîtront ici une fois inscrits.</p>
-  </div>
-
-  <!-- NO RESULTS -->
-  <div *ngIf="!loading && !errorMessage && etudiants.length > 0 && filteredEtudiants().length === 0" class="empty-state">
-    <div class="empty-emoji">🔍</div>
-    <h3>Aucun résultat</h3>
-    <p>Aucun étudiant ne correspond à "{{ searchQuery }}"</p>
-    <button class="btn-reset" (click)="searchQuery = ''">Effacer la recherche</button>
+    <div class="empty-emoji">📭</div><h3>Aucun étudiant inscrit</h3>
   </div>
 
   <!-- GRID -->
   <div *ngIf="!loading && !errorMessage && filteredEtudiants().length > 0" class="etudiants-grid">
+    <div *ngFor="let e of filteredEtudiants(); let i = index"
+         class="etudiant-card" [style.--delay]="i * 55 + 'ms'">
 
-    <div
-      *ngFor="let e of filteredEtudiants(); let i = index"
-      class="etudiant-card"
-      [style.--delay]="i * 55 + 'ms'">
-
-      <!-- Avatar + infos principales -->
       <div class="card-top">
         <div class="etudiant-avatar">{{ getInitiales(e.nom) }}</div>
         <div class="etudiant-info">
           <h3>{{ e.nom }}</h3>
           <p>{{ e.email }}</p>
         </div>
-        <span class="statut-pill" [ngClass]="getStatusClass(e.status)">
-          {{ e.status }}
-        </span>
+        <span class="statut-pill" [ngClass]="getStatusClass(e.status)">{{ e.status }}</span>
       </div>
 
-      <!-- Détails -->
       <div class="card-details">
         <div class="detail-item">
           <span class="detail-lbl">ID</span>
@@ -123,6 +90,49 @@
         </div>
       </div>
 
+      <!-- Action bloquer/débloquer -->
+      <div class="card-action">
+        <button *ngIf="!estBloque(e)" class="btn-bloquer" (click)="ouvrirConfirm(e, 'bloquer')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Bloquer
+        </button>
+        <button *ngIf="estBloque(e)" class="btn-debloquer" (click)="ouvrirConfirm(e, 'debloquer')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M7 11V7a5 5 0 0110 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Débloquer
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMATION -->
+  <div *ngIf="showConfirm" class="overlay" (click)="fermerConfirm()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-icon">{{ confirmAction === 'bloquer' ? '🔒' : '🔓' }}</div>
+      <h3>{{ confirmAction === 'bloquer' ? 'Bloquer cet étudiant ?' : 'Débloquer cet étudiant ?' }}</h3>
+      <p><strong>{{ confirmTarget?.nom }}</strong><br>
+        <span *ngIf="confirmAction === 'bloquer'">Cet étudiant ne pourra plus accéder à la plateforme.</span>
+        <span *ngIf="confirmAction === 'debloquer'">Cet étudiant pourra de nouveau accéder à la plateforme.</span>
+      </p>
+      <div class="modal-note" [class.danger]="confirmAction === 'bloquer'">
+        {{ confirmAction === 'bloquer' ? '⚠️ Accès bloqué immédiatement' : '✦ Statut → ACTIF' }}
+      </div>
+      <div class="confirm-footer">
+        <button class="cf-cancel" (click)="fermerConfirm()">Annuler</button>
+        <button class="cf-confirm"
+          [class.cf-bloquer]="confirmAction === 'bloquer'"
+          [class.cf-debloquer]="confirmAction === 'debloquer'"
+          (click)="executer()" [disabled]="confirmLoading">
+          <span class="btn-spinner" *ngIf="confirmLoading"></span>
+          {{ confirmLoading ? 'En cours…' : (confirmAction === 'bloquer' ? '🔒 Bloquer' : '🔓 Débloquer') }}
+        </button>
+      </div>
     </div>
   </div>
 

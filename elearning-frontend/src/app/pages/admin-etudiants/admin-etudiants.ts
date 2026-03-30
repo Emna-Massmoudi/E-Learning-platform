@@ -74,6 +74,52 @@ export class AdminEtudiants implements OnInit {
     return nom.trim().split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
   }
 
+  // ── Bloquer / Débloquer ───────────────────────────
+  showConfirm    = false;
+  confirmTarget: EtudiantResponse | null = null;
+  confirmAction: 'bloquer' | 'debloquer' | '' = '';
+  confirmLoading = false;
+
+  ouvrirConfirm(e: EtudiantResponse, action: 'bloquer' | 'debloquer'): void {
+    this.confirmTarget = e;
+    this.confirmAction = action;
+    this.showConfirm   = true;
+  }
+
+  fermerConfirm(): void {
+    this.showConfirm   = false;
+    this.confirmTarget = null;
+    this.confirmAction = '';
+  }
+
+  executer(): void {
+    if (!this.confirmTarget) return;
+    this.confirmLoading = true;
+    const obs$ = this.confirmAction === 'bloquer'
+      ? this.adminService.bloquerEtudiant(this.confirmTarget.id)
+      : this.adminService.debloquerEtudiant(this.confirmTarget.id);
+
+    obs$.subscribe({
+      next: (updated: EtudiantResponse) => {
+        this.etudiants = this.etudiants.map(e => e.id === updated.id ? updated : e);
+        this.confirmLoading = false;
+        this.fermerConfirm();
+        this.cdr.detectChanges();
+      },
+      error: (err: unknown) => {
+        console.error(err);
+        this.confirmLoading = false;
+        this.fermerConfirm();
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  estBloque(e: EtudiantResponse): boolean {
+    return (e.status ?? '').toLowerCase().includes('bloque') ||
+           (e.status ?? '').toLowerCase().includes('blocked');
+  }
+
   getStatusClass(status: string): string {
     const s = (status ?? '').toLowerCase();
     if (s === 'actif' || s === 'active') return 'actif';

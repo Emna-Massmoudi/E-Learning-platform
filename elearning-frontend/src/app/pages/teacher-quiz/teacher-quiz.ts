@@ -39,10 +39,12 @@ export class TeacherQuiz implements OnInit {
 
   // ── Modals Leçon ──────────────────────────────────────
   showLeconForm = false;
-  leconForm: LeconRequest = { titre: '', description: '', ordre: 1, coursId: 0 };
+  leconForm: LeconRequest = { titre: '', description: '', ordre: 1, coursId: 0, pdfUrl: '' };
   leconToEdit: LeconResponse | null = null;
-  leconLoading = false;
-  leconError   = '';
+  leconLoading        = false;
+  leconError          = '';
+  leconPdfUploading   = false;
+  leconPdfNomFichier  = '';
 
   // ── Modals Evaluation ─────────────────────────────────
   showEvalForm = false;
@@ -134,13 +136,46 @@ export class TeacherQuiz implements OnInit {
   retourLecons(): void { this.vue = 'lecons'; this.leconSelectionnee = null; }
   retourQuiz():   void { this.vue = 'quiz'; this.evalSelectionnee = null; }
 
+  // ── PDF Leçon upload ─────────────────────────────────
+
+  onLeconPdfChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+    const file = input.files[0];
+    if (file.size > 10 * 1024 * 1024) { this.leconError = 'PDF trop volumineux (max 10 MB)'; return; }
+    this.leconPdfUploading  = true;
+    this.leconPdfNomFichier = file.name;
+    this.leconError         = '';
+
+    // Upload vers Spring Boot
+    this.quizService.uploadPdf(file).subscribe({
+      next: (res) => {
+        this.leconForm.pdfUrl  = res.url;
+        this.leconPdfUploading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err: unknown) => {
+        console.error(err);
+        this.leconError        = "Erreur lors de l'upload du PDF.";
+        this.leconPdfUploading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  removeLeconPdf(): void {
+    this.leconForm.pdfUrl    = '';
+    this.leconPdfNomFichier  = '';
+    this.cdr.detectChanges();
+  }
+
   // ── CRUD Leçon ────────────────────────────────────────
 
   openLeconForm(lecon?: LeconResponse): void {
     this.leconToEdit = lecon ?? null;
     this.leconForm = lecon
-      ? { titre: lecon.titre, description: lecon.description, ordre: lecon.ordre, coursId: lecon.coursId || this.coursSelectionne!.id }
-      : { titre: '', description: '', ordre: this.lecons.length + 1, coursId: this.coursSelectionne!.id };
+      ? { titre: lecon.titre, description: lecon.description, ordre: lecon.ordre, coursId: lecon.coursId || this.coursSelectionne!.id, pdfUrl: lecon.pdfUrl ?? '' }
+      : { titre: '', description: '', ordre: this.lecons.length + 1, coursId: this.coursSelectionne!.id, pdfUrl: '' };
     this.leconError   = '';
     this.showLeconForm = true;
   }

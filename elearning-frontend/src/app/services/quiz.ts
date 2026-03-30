@@ -13,6 +13,7 @@ export interface LeconResponse {
   description: string;
   ordre:       number;
   coursId:     number;
+  pdfUrl?:     string;
 }
 
 export interface LeconRequest {
@@ -20,6 +21,7 @@ export interface LeconRequest {
   description: string;
   ordre:       number;
   coursId:     number;
+  pdfUrl?:     string;
 }
 
 export interface ChoixResponse {
@@ -139,6 +141,17 @@ export class QuizService {
   }
   deleteQuestion(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseQues}/${id}`, { headers: this.headers() });
+  }
+
+  // ── Upload PDF ───────────────────────────────────────
+  uploadPdf(file: File): Observable<{ url: string; fileName: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ url: string; fileName: string }>(
+      'http://localhost:8081/api/upload/pdf',
+      formData,
+      { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
+    );
   }
 
   // ── Choix ─────────────────────────────────────────────

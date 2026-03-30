@@ -21,10 +21,10 @@ public class CoursService {
 
     public CoursResponse create(CoursRequest request) {
         Formateur formateur = formateurRepository.findById(request.getFormateurId())
-                .orElseThrow(() -> new ResourceNotFoundException("Formateur not found: " + request.getFormateurId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Formateur not found"));
 
         SousCategorie sousCategorie = sousCategorieRepository.findById(request.getSousCategorieId())
-                .orElseThrow(() -> new ResourceNotFoundException("SousCategorie not found: " + request.getSousCategorieId()));
+                .orElseThrow(() -> new ResourceNotFoundException("SousCategorie not found"));
 
         Cours cours = new Cours();
         cours.setTitre(request.getTitre());
@@ -32,6 +32,11 @@ public class CoursService {
         cours.setFormateur(formateur);
         cours.setSousCategorie(sousCategorie);
         cours.setEtatPublication(EtatCours.BROUILLON);
+        cours.setDuree(request.getDuree());
+        cours.setNiveau(request.getNiveau());
+        cours.setImageUrl(request.getImageUrl());
+        cours.setVideoUrl(request.getVideoUrl());
+        cours.setPdfUrl(request.getPdfUrl());   // ← AJOUTÉ
 
         return toResponse(coursRepository.save(cours));
     }
@@ -42,10 +47,15 @@ public class CoursService {
 
         existing.setTitre(request.getTitre());
         existing.setDescription(request.getDescription());
+        existing.setDuree(request.getDuree());
+        existing.setNiveau(request.getNiveau());
+        existing.setImageUrl(request.getImageUrl());
+        existing.setVideoUrl(request.getVideoUrl());
+        existing.setPdfUrl(request.getPdfUrl());   // ← AJOUTÉ
 
         if (request.getSousCategorieId() != null) {
             SousCategorie sousCategorie = sousCategorieRepository.findById(request.getSousCategorieId())
-                    .orElseThrow(() -> new ResourceNotFoundException("SousCategorie not found: " + request.getSousCategorieId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("SousCategorie not found"));
             existing.setSousCategorie(sousCategorie);
         }
 
@@ -88,7 +98,6 @@ public class CoursService {
         return toResponse(coursRepository.save(existing));
     }
 
-    // ── toResponse — TOUS les champs peuplés ─────────────
     private CoursResponse toResponse(Cours cours) {
         CoursResponse response = new CoursResponse();
         response.setId(cours.getId());
@@ -98,24 +107,29 @@ public class CoursService {
         response.setDateCreation(cours.getDateCreation());
         response.setDatePublication(cours.getDatePublication());
 
-        // ── Formateur ──────────────────────────────────────
+        // Formateur
         if (cours.getFormateur() != null) {
             response.setFormateurId(cours.getFormateur().getId());
             response.setFormateurNom(cours.getFormateur().getNom());
             response.setFormateurEmail(cours.getFormateur().getEmail());
         }
 
-        // ── Sous-catégorie + Catégorie ─────────────────────
+        // Sous-catégorie + Catégorie
         if (cours.getSousCategorie() != null) {
             response.setSousCategorieId(cours.getSousCategorie().getId());
             response.setSousCategorieNom(cours.getSousCategorie().getNom());
-
-            // Remonter à la catégorie parente
             if (cours.getSousCategorie().getCategorie() != null) {
                 response.setCategorieId(cours.getSousCategorie().getCategorie().getId());
                 response.setCategorieNom(cours.getSousCategorie().getCategorie().getNom());
             }
         }
+
+        // Champs optionnels
+        response.setDuree(cours.getDuree());
+        response.setNiveau(cours.getNiveau());
+        response.setImageUrl(cours.getImageUrl());
+        response.setVideoUrl(cours.getVideoUrl());
+        response.setPdfUrl(cours.getPdfUrl());   // ← AJOUTÉ
 
         return response;
     }

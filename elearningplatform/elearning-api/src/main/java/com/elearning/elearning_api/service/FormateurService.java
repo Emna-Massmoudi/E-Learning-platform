@@ -18,54 +18,15 @@ import java.util.UUID;
 public class FormateurService {
 
     private final FormateurRepository formateurRepository;
-
     private final String uploadDir = "uploads/";
 
-    public FormateurResponse completerCandidature(
-        Long id,
-        String specialite,
-        String bio,
-        String portfolio,
-        String motivation,
-        MultipartFile cv,
-        MultipartFile diplome,
-        MultipartFile certificat,
-        MultipartFile attestation
-) {
-    Formateur formateur = formateurRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Formateur introuvable"));
-
-    formateur.setSpecialite(specialite);
-    formateur.setBio(bio);
-    formateur.setPortfolio(portfolio);
-    formateur.setMotivation(motivation);
-
-    formateur.setStatus("EN_ATTENTE");
-
-    try {
-        if (cv != null && !cv.isEmpty()) {
-            formateur.setCvUrl(saveFile(cv));
-        }
-
-        if (diplome != null && !diplome.isEmpty()) {
-            formateur.setDiplomeUrl(saveFile(diplome));
-        }
-
-        if (certificat != null && !certificat.isEmpty()) {
-            formateur.setCertificatUrl(saveFile(certificat));
-        }
-
-        if (attestation != null && !attestation.isEmpty()) {
-            formateur.setAttestationUrl(saveFile(attestation));
-        }
-    } catch (IOException e) {
-        throw new RuntimeException("Erreur lors de l'enregistrement des fichiers.");
+    // ← AJOUTÉ : retourne tous les formateurs
+    public List<FormateurResponse> getAllFormateurs() {
+        return formateurRepository.findAll()
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
     }
-
-    formateurRepository.save(formateur);
-
-    return mapToResponse(formateur);
-}
 
     public List<FormateurResponse> getFormateursEnAttente() {
         return formateurRepository.findByStatus("EN_ATTENTE")
@@ -75,72 +36,62 @@ public class FormateurService {
     }
 
     public FormateurResponse getFormateurById(Long id) {
-        Formateur formateur = formateurRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Formateur introuvable"));
-
-        return mapToResponse(formateur);
+        return mapToResponse(formateurRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Formateur introuvable")));
     }
 
     public FormateurResponse accepterFormateur(Long id) {
-        Formateur formateur = formateurRepository.findById(id)
+        Formateur f = formateurRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Formateur introuvable"));
-
-        formateur.setStatus("ACTIVE");
-        formateur.setCommentaireAdmin("Candidature acceptée");
-
-        formateurRepository.save(formateur);
-
-        return mapToResponse(formateur);
+        f.setStatus("ACTIVE");
+        f.setCommentaireAdmin("Candidature acceptée");
+        return mapToResponse(formateurRepository.save(f));
     }
 
     public FormateurResponse refuserFormateur(Long id, RefusFormateurRequest request) {
-        Formateur formateur = formateurRepository.findById(id)
+        Formateur f = formateurRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Formateur introuvable"));
+        f.setStatus("REFUSE");
+        f.setCommentaireAdmin(request.getCommentaireAdmin());
+        return mapToResponse(formateurRepository.save(f));
+    }
 
-        formateur.setStatus("REFUSE");
-        formateur.setCommentaireAdmin(request.getCommentaireAdmin());
-
-        formateurRepository.save(formateur);
-
-        return mapToResponse(formateur);
+    public FormateurResponse completerCandidature(Long id, String specialite, String bio,
+            String portfolio, String motivation, MultipartFile cv, MultipartFile diplome,
+            MultipartFile certificat, MultipartFile attestation) {
+        Formateur f = formateurRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Formateur introuvable"));
+        f.setSpecialite(specialite);
+        f.setBio(bio);
+        f.setPortfolio(portfolio);
+        f.setMotivation(motivation);
+        f.setStatus("EN_ATTENTE");
+        try {
+            if (cv          != null && !cv.isEmpty())          f.setCvUrl(saveFile(cv));
+            if (diplome     != null && !diplome.isEmpty())     f.setDiplomeUrl(saveFile(diplome));
+            if (certificat  != null && !certificat.isEmpty())  f.setCertificatUrl(saveFile(certificat));
+            if (attestation != null && !attestation.isEmpty()) f.setAttestationUrl(saveFile(attestation));
+        } catch (IOException e) {
+            throw new RuntimeException("Erreur lors de l'enregistrement des fichiers.");
+        }
+        return mapToResponse(formateurRepository.save(f));
     }
 
     private String saveFile(MultipartFile file) throws IOException {
         String originalFileName = file.getOriginalFilename();
-
-        if (originalFileName == null || !originalFileName.toLowerCase().endsWith(".pdf")) {
+        if (originalFileName == null || !originalFileName.toLowerCase().endsWith(".pdf"))
             throw new RuntimeException("Seuls les fichiers PDF sont autorisés.");
-        }
-
         Path uploadPath = Paths.get(uploadDir);
-
-        if (!Files.exists(uploadPath)) {
-            Files.createDirectories(uploadPath);
-        }
-
+        if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
         String fileName = UUID.randomUUID() + "_" + originalFileName;
-        Path filePath = uploadPath.resolve(fileName);
-
-        Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
+        Files.copy(file.getInputStream(), uploadPath.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
         return "/uploads/" + fileName;
     }
 
-    private FormateurResponse mapToResponse(Formateur formateur) {
-        return new FormateurResponse(
-                formateur.getId(),
-                formateur.getNom(),
-                formateur.getEmail(),
-                formateur.getStatus(),
-                formateur.getPortfolio(),
-                formateur.getSpecialite(),
-                formateur.getBio(),
-                formateur.getCvUrl(),
-                formateur.getDiplomeUrl(),
-                formateur.getCertificatUrl(),
-                formateur.getAttestationUrl(),
-                formateur.getMotivation(),
-                formateur.getCommentaireAdmin()
-        );
+    private FormateurResponse mapToResponse(Formateur f) {
+        return new FormateurResponse(f.getId(), f.getNom(), f.getEmail(), f.getStatus(),
+                f.getPortfolio(), f.getSpecialite(), f.getBio(), f.getCvUrl(),
+                f.getDiplomeUrl(), f.getCertificatUrl(), f.getAttestationUrl(),
+                f.getMotivation(), f.getCommentaireAdmin());
     }
 }

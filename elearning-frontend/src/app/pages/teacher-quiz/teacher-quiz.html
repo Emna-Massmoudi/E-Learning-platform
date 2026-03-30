@@ -206,6 +206,7 @@
         <div class="field"><label>Titre *</label><input type="text" [(ngModel)]="leconForm.titre" placeholder="Titre de la leçon"/></div>
         <div class="field"><label>Description</label><textarea [(ngModel)]="leconForm.description" rows="3" placeholder="Description optionnelle…"></textarea></div>
         <div class="field"><label>Ordre</label><input type="number" [(ngModel)]="leconForm.ordre" min="1"/></div>
+
         <div *ngIf="leconError" class="inline-error">⚠️ {{ leconError }}</div>
       </div>
       <div class="modal-footer">

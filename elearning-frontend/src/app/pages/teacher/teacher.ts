@@ -155,7 +155,7 @@ export class Teacher implements OnInit {
     this.newCours = {
       titre: '', description: '', formateurId: Number(localStorage.getItem('userId')),
       categorieId: 0, sousCategorieId: 0, duree: '', niveau: 'debutant',
-      videoUrl: '', imageUrl: '',
+      videoUrl: '', imageUrl: '', pdfUrl: '',
     };
     this.sousCategories = [];
     this.addError       = '';
@@ -223,7 +223,7 @@ export class Teacher implements OnInit {
     };
 
     // Mettre à jour pdfNomFichier si PDF existant
-    this.pdfNomFichier = item.pdfUrl ? 'Document existant' : '';
+    this.pdfNomFichier = item.pdfUrl ? item.pdfUrl.split('/').pop() ?? 'Document existant' : '';
 
     this.editError = '';
     // Charger les sous-catégories pour la catégorie sélectionnée

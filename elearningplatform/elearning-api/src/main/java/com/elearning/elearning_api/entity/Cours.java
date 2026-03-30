@@ -29,7 +29,13 @@ public class Cours {
 
     private LocalDateTime dateCreation;
     private LocalDateTime datePublication;
-
+    
+    private String imageUrl;   
+    private String videoUrl;   
+    private String pdfUrl;     
+    private String duree;      
+    private String niveau;
+    
     @ManyToOne
     @JoinColumn(name = "formateur_id", nullable = false)
     private Formateur formateur;
